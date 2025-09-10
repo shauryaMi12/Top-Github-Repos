@@ -1,5 +1,10 @@
 const reposList = document.getElementById('repos-list');
-let allRepos = [];
+const prevBtn = document.getElementById('prev-btn');
+const nextBtn = document.getElementById('next-btn');
+const pageNumbers = document.getElementById('page-numbers');
+let currentPage = 1;
+let totalPages = 10; // Assuming 1000 repos / 100 per page
+let currentRepos = [];
 
 async function fetchRepos(page) {
     const response = await fetch(`https://api.github.com/search/repositories?q=stars:>1&sort=stars&order=desc&per_page=100&page=${page}`);
@@ -7,29 +12,82 @@ async function fetchRepos(page) {
     return data.items;
 }
 
-async function loadAllRepos() {
-    for (let page = 1; page <= 10; page++) {
-        const repos = await fetchRepos(page);
-        allRepos = allRepos.concat(repos);
-        displayRepos(allRepos);
+function formatNumber(num) {
+    if (num >= 1000000) {
+        return (num / 1000000).toFixed(1) + 'M';
+    } else if (num >= 1000) {
+        return (num / 1000).toFixed(1) + 'k';
     }
+    return num.toString();
 }
 
-function displayRepos(repos) {
+async function loadPage(page) {
+    currentRepos = await fetchRepos(page);
+    displayRepos(currentRepos, page);
+    updatePagination(page);
+}
+
+function displayRepos(repos, page) {
     reposList.innerHTML = '';
-    repos.forEach(repo => {
-        const repoCard = document.createElement('div');
-        repoCard.className = 'repo-card';
-        repoCard.innerHTML = `
-            <a href="${repo.html_url}" target="_blank">
-                <h3>${repo.name}</h3>
-            </a>
-            <p>${repo.description || 'No description available'}</p>
-            <div class="stars">⭐ ${repo.stargazers_count.toLocaleString()} stars</div>
-            ${repo.language ? `<span class="language">${repo.language}</span>` : ''}
+    repos.forEach((repo, index) => {
+        const rank = (page - 1) * 100 + index + 1;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${rank}</td>
+            <td><a href="${repo.html_url}" target="_blank">${repo.name}</a></td>
+            <td>${repo.stargazers_count.toLocaleString()}</td>
+            <td>${formatNumber(repo.forks_count)}</td>
         `;
-        reposList.appendChild(repoCard);
+        reposList.appendChild(row);
     });
 }
 
-loadAllRepos();
+function createPageButtons() {
+    pageNumbers.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+        const button = document.createElement('button');
+        button.textContent = i;
+        button.className = 'page-btn';
+        if (i === currentPage) {
+            button.classList.add('active');
+        }
+        button.addEventListener('click', () => {
+            currentPage = i;
+            loadPage(currentPage);
+        });
+        pageNumbers.appendChild(button);
+    }
+}
+
+function updatePagination(page) {
+    prevBtn.disabled = page === 1;
+    nextBtn.disabled = page === totalPages;
+    
+    // Update active page button
+    const pageBtns = pageNumbers.querySelectorAll('.page-btn');
+    pageBtns.forEach((btn, index) => {
+        if (index + 1 === page) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+}
+
+prevBtn.addEventListener('click', () => {
+    if (currentPage > 1) {
+        currentPage--;
+        loadPage(currentPage);
+    }
+});
+
+nextBtn.addEventListener('click', () => {
+    if (currentPage < totalPages) {
+        currentPage++;
+        loadPage(currentPage);
+    }
+});
+
+// Initialize page buttons and load first page
+createPageButtons();
+loadPage(1);
