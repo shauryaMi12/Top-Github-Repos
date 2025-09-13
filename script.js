@@ -32,11 +32,12 @@ function displayRepos(repos, page) {
     repos.forEach((repo, index) => {
         const rank = (page - 1) * 100 + index + 1;
         const row = document.createElement('tr');
+        row.className = 'repo-row'; // Add class for styling
         row.innerHTML = `
-            <td>${rank}</td>
-            <td><a href="${repo.html_url}" target="_blank">${repo.name}</a></td>
-            <td>${repo.stargazers_count.toLocaleString()}</td>
-            <td>${formatNumber(repo.forks_count)}</td>
+            <td class="rank-cell">${rank}</td>
+            <td class="repo-cell"><a href="${repo.html_url}" target="_blank" class="repo-link">${repo.name}</a></td>
+            <td class="stars-cell">${repo.stargazers_count.toLocaleString()}</td>
+            <td class="forks-cell">${formatNumber(repo.forks_count)}</td>
         `;
         reposList.appendChild(row);
     });
@@ -56,7 +57,7 @@ function createPageButtons() {
             loadPage(currentPage);
         });
         pageNumbers.appendChild(button);
-    }
+    };
 }
 
 function updatePagination(page) {
